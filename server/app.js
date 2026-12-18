@@ -3,6 +3,7 @@ const express = require("express");
 const cors = require("cors");
 const pool = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
+const reportRoutes = require("./routes/reportRoutes");
 
 const app = express();
 
@@ -39,5 +40,6 @@ app.get("/api/health", async (req, res) => {
         });
     }
 });
+app.use("/api/reports", reportRoutes);
 
 module.exports = app;
