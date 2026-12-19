@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import ReadingForm from "../components/ReadingForm";
 import ReadingsTable from "../components/ReadingsTable";
+import Reports from "../components/Reports";
 import api from "../services/api";
 
 function Dashboard() {
@@ -13,6 +14,9 @@ function Dashboard() {
     const [error, setError] = useState("");
     const [editingReading, setEditingReading] = useState(null);
     const [success, setSuccess] = useState("");
+    const [refreshKey, setRefreshKey] = useState(0);
+
+    // Fetch all glucose readings
 
     const fetchReadings = useCallback(async () => {
 
@@ -25,14 +29,17 @@ function Dashboard() {
 
             setReadings(response.data.readings);
 
+            setRefreshKey((previous) => previous + 1);
+
         } catch (error) {
 
             if (error.response?.status === 401) {
 
                 localStorage.removeItem("token");
-                navigate("/login", { replace: true });
-                return;
 
+                navigate("/login", { replace: true });
+
+                return;
             }
 
             setError(
@@ -48,11 +55,15 @@ function Dashboard() {
 
     }, [navigate]);
 
+    // Fetch readings when dashboard loads
+
     useEffect(() => {
 
         fetchReadings();
 
     }, [fetchReadings]);
+
+    // Edit reading
 
     const handleEdit = (reading) => {
 
@@ -60,6 +71,8 @@ function Dashboard() {
         setEditingReading(reading);
 
     };
+
+    // Delete reading
 
     const handleDelete = async (id) => {
 
@@ -79,7 +92,9 @@ function Dashboard() {
             await api.delete(`/readings/${id}`);
 
             if (editingReading?.id === id) {
+
                 setEditingReading(null);
+
             }
 
             setSuccess("Reading deleted successfully.");
@@ -89,8 +104,11 @@ function Dashboard() {
         } catch (error) {
 
             if (error.response?.status === 401) {
+
                 localStorage.removeItem("token");
+
                 navigate("/login", { replace: true });
+
                 return;
             }
 
@@ -102,17 +120,25 @@ function Dashboard() {
         }
     };
 
+    // Refresh readings after adding or updating
+
     const handleReadingSaved = async () => {
 
         if (editingReading) {
+
             setSuccess("Reading updated successfully.");
+
         } else {
+
             setSuccess("");
+
         }
 
         await fetchReadings();
 
     };
+
+    // Logout
 
     const handleLogout = () => {
 
@@ -138,7 +164,9 @@ function Dashboard() {
 
             <h2>Welcome to Sweety</h2>
 
-            <p>Track and manage your blood glucose readings.</p>
+            <p>
+                Track and manage your blood glucose readings.
+            </p>
 
             {error && <p className="error">{error}</p>}
 
@@ -161,6 +189,8 @@ function Dashboard() {
                 />
 
             </div>
+
+            <Reports refreshKey={refreshKey} />
 
         </div>
     );
