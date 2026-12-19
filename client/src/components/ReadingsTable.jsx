@@ -1,4 +1,4 @@
-function ReadingsTable({ readings, loading }) {
+function ReadingsTable({ readings, loading, onEdit, onDelete }) {
 
     const slotLabels = {
         morning: "Morning (fasting)",
@@ -8,7 +8,6 @@ function ReadingsTable({ readings, loading }) {
     };
 
     return (
-
         <div className="table-card">
 
             <h2>Glucose Reading History</h2>
@@ -32,6 +31,7 @@ function ReadingsTable({ readings, loading }) {
                                 <th>Date</th>
                                 <th>Time Slot</th>
                                 <th>Glucose (mg/dl)</th>
+                                <th>Actions</th>
                             </tr>
                         </thead>
 
@@ -48,6 +48,26 @@ function ReadingsTable({ readings, loading }) {
                                     </td>
 
                                     <td>{reading.value}</td>
+
+                                    <td>
+                                        <div className="action-buttons">
+
+                                            <button
+                                                className="edit-btn"
+                                                onClick={() => onEdit(reading)}
+                                            >
+                                                Edit
+                                            </button>
+
+                                            <button
+                                                className="delete-btn"
+                                                onClick={() => onDelete(reading.id)}
+                                            >
+                                                Delete
+                                            </button>
+
+                                        </div>
+                                    </td>
 
                                 </tr>
 

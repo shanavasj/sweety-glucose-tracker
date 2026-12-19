@@ -1,7 +1,11 @@
 import { useState } from "react";
 import api from "../services/api";
 
-function ReadingForm({ onReadingAdded }) {
+function ReadingForm({
+    onReadingAdded,
+    editingReading,
+    onCancelEdit
+}) {
 
     const today = new Intl.DateTimeFormat("en-CA", {
         timeZone: "Asia/Kolkata",
@@ -10,9 +14,18 @@ function ReadingForm({ onReadingAdded }) {
         day: "2-digit"
     }).format(new Date());
 
-    const [date, setDate] = useState(today);
-    const [slot, setSlot] = useState("morning");
-    const [value, setValue] = useState("");
+    const [date, setDate] = useState(
+        editingReading?.reading_date || today
+    );
+
+    const [slot, setSlot] = useState(
+        editingReading?.time_slot || "morning"
+    );
+
+    const [value, setValue] = useState(
+        editingReading ? String(editingReading.value) : ""
+    );
+
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
     const [loading, setLoading] = useState(false);
@@ -31,31 +44,52 @@ function ReadingForm({ onReadingAdded }) {
 
         setLoading(true);
 
+        const readingData = {
+            reading_date: date,
+            time_slot: slot,
+            value: Number(value)
+        };
+
         try {
 
-            const response = await api.post("/readings", {
-                reading_date: date,
-                time_slot: slot,
-                value: Number(value)
-            });
+            let response;
+
+            if (editingReading) {
+
+                response = await api.put(
+                    `/readings/${editingReading.id}`,
+                    readingData
+                );
+
+            } else {
+
+                response = await api.post(
+                    "/readings",
+                    readingData
+                );
+
+            }
 
             setSuccess(response.data.message);
             setValue("");
 
-            if (onReadingAdded) {
-                onReadingAdded();
+            await onReadingAdded();
+
+            if (editingReading) {
+                onCancelEdit();
             }
 
         } catch (error) {
 
             setError(
                 error.response?.data?.message ||
-                "Unable to add reading."
+                "Unable to save reading."
             );
 
         } finally {
 
             setLoading(false);
+
         }
     };
 
@@ -63,7 +97,11 @@ function ReadingForm({ onReadingAdded }) {
 
         <form className="reading-card" onSubmit={handleSubmit}>
 
-            <h2>Add Glucose Reading</h2>
+            <h2>
+                {editingReading
+                    ? "Edit Glucose Reading"
+                    : "Add Glucose Reading"}
+            </h2>
 
             {error && <p className="error">{error}</p>}
 
@@ -111,8 +149,27 @@ function ReadingForm({ onReadingAdded }) {
             />
 
             <button type="submit" disabled={loading}>
-                {loading ? "Saving..." : "Add Reading"}
+
+                {loading
+                    ? "Saving..."
+                    : editingReading
+                        ? "Update Reading"
+                        : "Add Reading"}
+
             </button>
+
+            {editingReading && (
+
+                <button
+                    type="button"
+                    className="cancel-btn"
+                    onClick={onCancelEdit}
+                    disabled={loading}
+                >
+                    Cancel
+                </button>
+
+            )}
 
         </form>
     );

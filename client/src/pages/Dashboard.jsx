@@ -11,6 +11,8 @@ function Dashboard() {
     const [readings, setReadings] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [editingReading, setEditingReading] = useState(null);
+    const [success, setSuccess] = useState("");
 
     const fetchReadings = useCallback(async () => {
 
@@ -52,6 +54,66 @@ function Dashboard() {
 
     }, [fetchReadings]);
 
+    const handleEdit = (reading) => {
+
+        setSuccess("");
+        setEditingReading(reading);
+
+    };
+
+    const handleDelete = async (id) => {
+
+        const confirmed = window.confirm(
+            "Are you sure you want to delete this reading?"
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        setError("");
+        setSuccess("");
+
+        try {
+
+            await api.delete(`/readings/${id}`);
+
+            if (editingReading?.id === id) {
+                setEditingReading(null);
+            }
+
+            setSuccess("Reading deleted successfully.");
+
+            await fetchReadings();
+
+        } catch (error) {
+
+            if (error.response?.status === 401) {
+                localStorage.removeItem("token");
+                navigate("/login", { replace: true });
+                return;
+            }
+
+            setError(
+                error.response?.data?.message ||
+                "Unable to delete reading."
+            );
+
+        }
+    };
+
+    const handleReadingSaved = async () => {
+
+        if (editingReading) {
+            setSuccess("Reading updated successfully.");
+        } else {
+            setSuccess("");
+        }
+
+        await fetchReadings();
+
+    };
+
     const handleLogout = () => {
 
         localStorage.removeItem("token");
@@ -80,15 +142,22 @@ function Dashboard() {
 
             {error && <p className="error">{error}</p>}
 
+            {success && <p className="success">{success}</p>}
+
             <div className="dashboard-grid">
 
                 <ReadingForm
-                    onReadingAdded={fetchReadings}
+                    key={editingReading?.id ?? "new"}
+                    editingReading={editingReading}
+                    onReadingAdded={handleReadingSaved}
+                    onCancelEdit={() => setEditingReading(null)}
                 />
 
                 <ReadingsTable
                     readings={readings}
                     loading={loading}
+                    onEdit={handleEdit}
+                    onDelete={handleDelete}
                 />
 
             </div>
