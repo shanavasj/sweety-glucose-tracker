@@ -1,13 +1,12 @@
 import { useNavigate } from "react-router-dom";
+import ReadingForm from "../components/ReadingForm";
 
 function Dashboard() {
 
     const navigate = useNavigate();
 
     const handleLogout = () => {
-
         localStorage.removeItem("token");
-
         navigate("/login", { replace: true });
     };
 
@@ -25,6 +24,8 @@ function Dashboard() {
             <h2>Welcome to Sweety</h2>
 
             <p>Track and manage your blood glucose readings.</p>
+
+            <ReadingForm />
 
         </div>
     );
